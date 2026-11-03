@@ -210,7 +210,7 @@ namespace HunterAllen.Player
                 1 => Color.red,
                 2 => Color.yellow,
                 3 => Color.green,
-                _ => Color.beige,
+                _ => Color.blue,
             };
 
             float scale = index switch
