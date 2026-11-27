@@ -54,6 +54,7 @@ namespace HunterAllen.Player
         public float CrouchHeight = 0.8f;
         public float CrouchSmoothSpeed = 8f;
 
+        [Header("Runtime")]
         public Vector2 MoveInput;
 
         public bool IsSprinting;
@@ -61,6 +62,10 @@ namespace HunterAllen.Player
         
         public bool OverrideIsSprinting;
         public bool OverrideIsCrouching;
+
+        [Header("Debug")]
+        [SerializeField]
+        bool _drawGizmos;
         
         float _maxSlopeDot;
         RaycastHit[] _groundHitResults = new RaycastHit[4];
@@ -84,11 +89,11 @@ namespace HunterAllen.Player
 
         void ApplySpringForce()
         {
-#if UNITY_6000_0_OR_NEWER
+            #if UNITY_6000_0_OR_NEWER
             Vector3 velocity = Rigidbody.linearVelocity;
-#else
+            #else
             Vector3 velocity = Rigidbody.velocity;
-#endif
+            #endif
             Vector3 direction = velocity;
             direction.y = 0;
             direction = direction.magnitude > 0.2f ? direction : Vector3.zero;
@@ -106,8 +111,13 @@ namespace HunterAllen.Player
             RaycastHit groundHit;
             bool onGround = Physics.Raycast(ray, out groundHit, SpringRaycastDistance, GroundLayer, QueryTriggerInteraction.Ignore);
 
-            Debug.DrawRay(ray.origin, SpringRaycastDistance * ray.direction, onGround ? Color.green : Color.red);
-            Debug.DrawRay(rayWithDirectionBias.origin - Collider.radius * Vector3.up, SpringRaycastDistance * rayWithDirectionBias.direction, direction.magnitude == 0 ? Color.green : Color.yellow);
+            #if UNITY_EDITOR
+            if (_drawGizmos)
+            {
+                Debug.DrawRay(ray.origin, SpringRaycastDistance * ray.direction, onGround ? Color.green : Color.red);
+                Debug.DrawRay(rayWithDirectionBias.origin - Collider.radius * Vector3.up, SpringRaycastDistance * rayWithDirectionBias.direction, direction.magnitude == 0 ? Color.green : Color.yellow);
+            }
+            #endif
 
             var colliderPosition = Collider.transform.position;
             var feetPosition = ray.origin - SpringHeight * Vector3.up;
@@ -123,10 +133,14 @@ namespace HunterAllen.Player
 
                 if (hit.point == default || Tags.Contains(hit.collider.tag) == TagsAsBlacklist)
                 {
-                    StartCoroutine(DrawPoint(hit.point, 1));
+                    #if UNITY_EDITOR
+                    if (_drawGizmos) StartCoroutine(DrawPoint(hit.point, 1));
+                    #endif
                     continue;
                 }
-                StartCoroutine(DrawPoint(hit.point, 2));
+                #if UNITY_EDITOR
+                if (_drawGizmos) StartCoroutine(DrawPoint(hit.point, 2));
+                #endif
                 if (groundHit.point == default && hitHeight < MaxStepHeight + 0.05f)
                 {
                     // Because of the direction bias setting, I'd like to do a separate raycast for the
@@ -151,7 +165,9 @@ namespace HunterAllen.Player
             }
 
             if (groundHit.point == default) return;
-            StartCoroutine(DrawPoint(groundHit.point, 3));
+            #if UNITY_EDITOR
+            if (_drawGizmos) StartCoroutine(DrawPoint(groundHit.point, 3));
+            #endif
 
             // var distance = SpringHeight - groundHit.distance;
             var distance = SpringHeight - (ray.origin.y - groundHit.point.y);
@@ -203,6 +219,7 @@ namespace HunterAllen.Player
             _maxSlopeDot = 1f - (MaxSlopeAngle / 90f);
         }
 
+        #if UNITY_EDITOR
         IEnumerator DrawPoint(Vector3 pos, int index)
         {
             Color c = index switch
@@ -259,5 +276,6 @@ namespace HunterAllen.Player
                 yield return null;
             }
         }
+        #endif
     }
 }
