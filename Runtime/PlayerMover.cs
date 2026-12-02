@@ -20,6 +20,8 @@ namespace HunterAllen.Player
         public float DefaultSpeed = 1.5f;
         public float SprintSpeed = 3f;
         public float CrouchSpeedMultiplier = 0.5f;
+        [Min(0)]
+        public float MovementDirectionSmoothing = 0f;
 
         [Header("Spring")]
         public float SpringForce = 1f;
@@ -66,7 +68,9 @@ namespace HunterAllen.Player
         [Header("Debug")]
         [SerializeField]
         bool _drawGizmos;
-        
+
+        Vector3 _direction;
+        Vector3 _directionSmoothVelocity;
         float _maxSlopeDot;
         RaycastHit[] _groundHitResults = new RaycastHit[4];
         RaycastHit[] _headCheckResults = new RaycastHit[1];
@@ -180,7 +184,15 @@ namespace HunterAllen.Player
         {
             float targetSpeed = IsSprinting || OverrideIsSprinting ? SprintSpeed : DefaultSpeed * (IsCrouching || OverrideIsCrouching ? CrouchSpeedMultiplier : 1f);
 
-            Vector3 direction = input.y * Orientation.forward + input.x * Orientation.right;
+            var newDir = input.y * Orientation.forward + input.x * Orientation.right;
+            if (MovementDirectionSmoothing == 0)
+            {
+                _direction = newDir;                
+            }
+            else
+            {
+                _direction = Vector3.SmoothDamp(_direction, newDir, ref _directionSmoothVelocity, MovementDirectionSmoothing);
+            }
 
 #if UNITY_6000_0_OR_NEWER
             Vector3 velocity = Rigidbody.linearVelocity;
@@ -189,7 +201,7 @@ namespace HunterAllen.Player
 #endif
 
             velocity.y = 0;
-            Vector3 force = AccelerationStrength * (targetSpeed * direction - velocity);
+            Vector3 force = AccelerationStrength * (targetSpeed * _direction - velocity);
 
             Rigidbody.AddForce(force);
         }
